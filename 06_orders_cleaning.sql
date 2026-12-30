@@ -5,64 +5,110 @@
 
    Purpose:
       - Create orders_cleaned from orders.
-      - Flag invalid date sequences and delivered orders with no approval date.
+      - Flag invalid date sequences.
+      - Flag missing dates in delivered orders.
 */
 
 USE OlistDB;
 GO
 
 DROP TABLE IF EXISTS dbo.orders_cleaned;
+GO
 
 SELECT *
 INTO dbo.orders_cleaned
 FROM dbo.orders;
-
-SELECT COUNT(*) AS Total_Rows
-FROM dbo.orders_cleaned;
+GO
 
 ALTER TABLE dbo.orders_cleaned
 ADD
-    flag_invalid_carrier_date BIT,
-    flag_invalid_delivery_date BIT,
-    flag_missing_approval_delivered BIT;
+    flag_invalid_carrier_date BIT NULL,
+    flag_invalid_delivery_date BIT NULL,
+    flag_missing_approval_delivered BIT NOT NULL DEFAULT 0,
+    flag_missing_carrier_delivered BIT NOT NULL DEFAULT 0,
+    flag_missing_customer_delivery_delivered BIT NOT NULL DEFAULT 0;
 GO
 
-Select *
-From orders_cleaned;
+/* Invalid carrier date: carrier date must not be before approval date */
+UPDATE dbo.orders_cleaned
+SET flag_invalid_carrier_date =
+    CASE
+        WHEN order_approved_at IS NULL
+          OR order_delivered_carrier_date IS NULL THEN NULL
+        WHEN order_delivered_carrier_date < order_approved_at THEN 1
+        ELSE 0
+    END;
 
-Update orders_cleaned
-set flag_invalid_carrier_date =
-Case when order_delivered_carrier_date < order_approved_at then 1 
-else 0
-End;
+/* Invalid delivery date: customer delivery must not be before carrier date */
+UPDATE dbo.orders_cleaned
+SET flag_invalid_delivery_date =
+    CASE
+        WHEN order_delivered_carrier_date IS NULL
+          OR order_delivered_customer_date IS NULL THEN NULL
+        WHEN order_delivered_customer_date < order_delivered_carrier_date THEN 1
+        ELSE 0
+    END;
 
-select flag_invalid_carrier_date, COUNT(*) As Total_Records
-From orders_cleaned
-Group by flag_invalid_carrier_date;
+/* Missing dates among delivered orders */
+UPDATE dbo.orders_cleaned
+SET
+    flag_missing_approval_delivered =
+        CASE
+            WHEN order_status = 'delivered'
+             AND order_approved_at IS NULL THEN 1
+            ELSE 0
+        END,
 
-Update orders_cleaned
-set flag_invalid_delivery_date =
-Case when order_delivered_carrier_date > order_delivered_customer_date then 1 
-else 0
-End;
+    flag_missing_carrier_delivered =
+        CASE
+            WHEN order_status = 'delivered'
+             AND order_delivered_carrier_date IS NULL THEN 1
+            ELSE 0
+        END,
 
-select flag_invalid_delivery_date, COUNT(*) As Total_Records
-From orders_cleaned
-Group by flag_invalid_delivery_date;
+    flag_missing_customer_delivery_delivered =
+        CASE
+            WHEN order_status = 'delivered'
+             AND order_delivered_customer_date IS NULL THEN 1
+            ELSE 0
+        END;
+GO
 
-Update orders_cleaned
-set flag_missing_approval_delivered =
-Case when order_status = 'delivered' 
-And order_approved_at is null then 1
-else 0
-End;
+/* Validation summary */
+SELECT
+    COUNT(*) AS Total_Orders,
+    SUM(CAST(flag_invalid_carrier_date AS INT)) AS Invalid_Carrier_Date_Rows,
+    SUM(CAST(flag_invalid_delivery_date AS INT)) AS Invalid_Delivery_Date_Rows,
+    SUM(CAST(flag_missing_approval_delivered AS INT)) AS Missing_Approval_Delivered,
+    SUM(CAST(flag_missing_carrier_delivered AS INT)) AS Missing_Carrier_Delivered,
+    SUM(CAST(flag_missing_customer_delivery_delivered AS INT)) AS Missing_Customer_Delivery_Delivered
+FROM dbo.orders_cleaned;
 
-select flag_missing_approval_delivered, COUNT(*) As Total_Records
-From orders_cleaned
-Group by flag_missing_approval_delivered;
+/* Invalid date flags: NULL means the comparison could not be evaluated */
+SELECT
+    flag_invalid_carrier_date,
+    COUNT(*) AS Total_Records
+FROM dbo.orders_cleaned
+GROUP BY flag_invalid_carrier_date;
 
-Select Count(*) As Total_records,
-SUM(Cast(flag_invalid_carrier_date As INT)) As invalid_carrier_records,
-SUM(Cast(flag_invalid_delivery_date AS Int)) As invalid_delivery_records,
-SUM(Cast(flag_missing_approval_delivered As INt)) As missing_approval_records
-From orders_cleaned;
+SELECT
+    flag_invalid_delivery_date,
+    COUNT(*) AS Total_Records
+FROM dbo.orders_cleaned
+GROUP BY flag_invalid_delivery_date;
+
+/* Delivered orders with missing dates */
+SELECT
+    order_status,
+    flag_missing_approval_delivered,
+    flag_missing_carrier_delivered,
+    flag_missing_customer_delivery_delivered,
+    COUNT(*) AS Total_Orders
+FROM dbo.orders_cleaned
+WHERE order_status = 'delivered'
+GROUP BY
+    order_status,
+    flag_missing_approval_delivered,
+    flag_missing_carrier_delivered,
+    flag_missing_customer_delivery_delivered;
+GO
