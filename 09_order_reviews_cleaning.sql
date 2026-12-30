@@ -193,45 +193,42 @@ WHERE review_creation_date >= '20180301'
 GROUP BY review_score
 ORDER BY review_score;
 
+/* Delivery versus review score — March 2018
+   Delivered orders only.
+   Missing delivery dates are reported separately.
+*/
+
+WITH Delivery_Review_Base AS
+(
+    SELECT
+        r.order_id,
+        r.review_score,
+        CASE
+            WHEN o.order_delivered_customer_date IS NULL
+              OR o.order_estimated_delivery_date IS NULL
+                THEN 'Missing Delivery Date'
+
+            WHEN CAST(o.order_delivered_customer_date AS DATE)
+               > CAST(o.order_estimated_delivery_date AS DATE)
+                THEN 'Late Delivery'
+
+            ELSE 'On-Time Delivery'
+        END AS Delivery_Status
+    FROM dbo.order_reviews_cleaned r
+    INNER JOIN dbo.orders_cleaned o
+        ON r.order_id = o.order_id
+    WHERE r.review_creation_date >= '20180301'
+      AND r.review_creation_date < '20180401'
+      AND o.order_status = 'delivered'
+)
+
 SELECT
-    CASE
-        WHEN CAST(o.order_delivered_customer_date AS date) >
-             CAST(o.order_estimated_delivery_date AS date)
-        THEN 'Late Delivery'
-
-        WHEN CAST(o.order_delivered_customer_date AS date) <=
-             CAST(o.order_estimated_delivery_date AS date)
-        THEN 'On-Time Delivery'
-
-        ELSE 'Not Delivered'
-    END AS Delivery_Status,
-
+    Delivery_Status,
     COUNT(*) AS Review_Count,
-
     CAST(
-        AVG(CAST(r.review_score AS DECIMAL(10,2)))
+        AVG(CAST(review_score AS DECIMAL(10,2)))
         AS DECIMAL(4,2)
     ) AS Average_Review_Score
-
-FROM dbo.order_reviews_cleaned r
-
-LEFT JOIN dbo.orders_cleaned o
-    ON r.order_id = o.order_id
-
-WHERE r.review_creation_date >= '20180301'
-  AND r.review_creation_date < '20180401'
-
-GROUP BY
-    CASE
-        WHEN CAST(o.order_delivered_customer_date AS date) >
-             CAST(o.order_estimated_delivery_date AS date)
-        THEN 'Late Delivery'
-
-        WHEN CAST(o.order_delivered_customer_date AS date) <=
-             CAST(o.order_estimated_delivery_date AS date)
-        THEN 'On-Time Delivery'
-
-        ELSE 'Not Delivered'
-    END
-
+FROM Delivery_Review_Base
+GROUP BY Delivery_Status
 ORDER BY Review_Count DESC;
