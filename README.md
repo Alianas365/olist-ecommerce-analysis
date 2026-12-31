@@ -114,6 +114,16 @@ Built a three-page interactive Power BI dashboard:
 3. **Product & Seller Performance:** Category revenue, average item price, and top seller performance.
 
 The dashboard includes DAX measures, KPI cards, interactive slicers, and drill-down analysis.
+### Dashboard Preview
+
+#### Executive Overview
+![Executive Overview](Images/Executive_Overview.png)
+
+#### Delivery & Customer Experience
+![Delivery & Customer Experience](Images/Delivery_Customer_Experience.png)
+
+#### Product & Seller Performance
+![Product & Seller Performance](Images/Product_Seller_Performance.png)
 
 ## How to reproduce
 
