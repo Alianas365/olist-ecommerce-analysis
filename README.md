@@ -101,7 +101,7 @@ The geolocation duplicates are exact duplicate rows and are left in place; a ded
 | `10_exploratory_analysis.sql` | Creates `vw_sales` and runs the analysis: headline figures, monthly trend, categories, payments, states, order status, delivery performance and delay buckets, reviews, top sellers. |
 | `Olist_Python_Analysis.ipynb` | The same workflow in Python: load, quality report, cleaning, validation, feature engineering, EDA, and the SQL-versus-Python reconciliation. |
 | `requirements.txt` | Python packages. |
-Olist_Ecommerce_Analysis.pbix | Three-page interactive Power BI dashboard
+| `Olist_Ecommerce_Analysis.pbix` | Three-page interactive Power BI dashboard. |
 All SQL scripts run against a database called `OlistDB` and start with `USE OlistDB;`.
 
 ---
@@ -152,7 +152,6 @@ The SQL reference values used in the notebook's reconciliation cell are typed in
 
 ## What is next
 
-- **Power BI dashboard** on top of the same sales population, so the SQL and Python results have a visual layer.
 - **Repeat purchase rate.** `customer_unique_id` is present in `customers` and is not used anywhere yet. Counting customers with more than one distinct order is the way to measure how many buyers come back; total orders minus unique customers is not a repeat rate.
 - **Review score by delivery-delay bucket.** The delay buckets (1–7, 8–14, 15–30, more than 30 days) exist in `10_exploratory_analysis.sql` but have never been joined to review scores. That join would turn "late orders score lower" into "the longer the delay, the lower the score".
 
