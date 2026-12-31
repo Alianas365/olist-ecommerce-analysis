@@ -101,10 +101,19 @@ The geolocation duplicates are exact duplicate rows and are left in place; a ded
 | `10_exploratory_analysis.sql` | Creates `vw_sales` and runs the analysis: headline figures, monthly trend, categories, payments, states, order status, delivery performance and delay buckets, reviews, top sellers. |
 | `Olist_Python_Analysis.ipynb` | The same workflow in Python: load, quality report, cleaning, validation, feature engineering, EDA, and the SQL-versus-Python reconciliation. |
 | `requirements.txt` | Python packages. |
-
+Olist_Ecommerce_Analysis.pbix | Three-page interactive Power BI dashboard
 All SQL scripts run against a database called `OlistDB` and start with `USE OlistDB;`.
 
 ---
+## Power BI Dashboard
+
+Built a three-page interactive Power BI dashboard:
+
+1. **Executive Overview:** Revenue, orders, average order value, monthly trends, and geographic and category performance.
+2. **Delivery & Customer Experience:** Delivery status, late delivery rate, delivery duration, and review scores.
+3. **Product & Seller Performance:** Category revenue, average item price, and top seller performance.
+
+The dashboard includes DAX measures, KPI cards, interactive slicers, and drill-down analysis.
 
 ## How to reproduce
 
